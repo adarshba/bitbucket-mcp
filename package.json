@@ -1,7 +1,7 @@
 {
   "name": "@adarsh.ba/bitbucket-mcp",
-  "version": "0.1.0",
-  "description": "Bitbucket Data Center MCP server: a curated pull request review toolset plus Code Mode over the full REST API",
+  "version": "0.1.1",
+  "description": "Bitbucket MCP server for Bitbucket Data Center: pull request review tools plus Code Mode over the full REST API",
   "keywords": [
     "ai-agents",
     "atlassian",

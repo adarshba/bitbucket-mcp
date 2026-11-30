@@ -1,4 +1,4 @@
-# Bitbucket Data Center MCP
+# Bitbucket MCP
 
 > Talk is cheap. Show me the code.
 
@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue.svg)](https://www.typescriptlang.org/)
 
-[Model Context Protocol](https://modelcontextprotocol.io) server for reviewing and shipping pull requests on Bitbucket Data Center from AI agents (Claude, Cursor, OpenCode, etc.).
+[Model Context Protocol](https://modelcontextprotocol.io) server for reviewing and shipping pull requests on self-hosted Bitbucket Data Center from AI agents (Claude, Cursor, OpenCode, etc.).
 
 ## Features
 
