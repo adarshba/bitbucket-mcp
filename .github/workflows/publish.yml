@@ -58,5 +58,18 @@ jobs:
       - run: npm install -g npm@latest
         if: steps.version_check.outputs.changed == 'true'
 
+      - name: Check server.json matches package.json
+        if: steps.version_check.outputs.changed == 'true'
+        run: |
+          test "$(jq -r .version server.json)" = "$(jq -r .version package.json)"
+          test "$(jq -r '.packages[0].version' server.json)" = "$(jq -r .version package.json)"
+
       - run: npm publish --provenance --access public
         if: steps.version_check.outputs.changed == 'true'
+
+      - name: Publish to the MCP Registry
+        if: steps.version_check.outputs.changed == 'true'
+        run: |
+          curl -sSfL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
