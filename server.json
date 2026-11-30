@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.adarshba/bitbucket-data-center-mcp",
+  "title": "Bitbucket Data Center",
+  "description": "Bitbucket Data Center MCP: PR review with multi-line comments, plus Code Mode over the REST API.",
+  "repository": {
+    "url": "https://github.com/adarshba/bitbucket-data-center-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "bitbucket-data-center-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BITBUCKET_BASE_URL",
+          "description": "Bitbucket Data Center base URL, e.g. https://bitbucket.example.com",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BITBUCKET_TOKEN",
+          "description": "HTTP access token (sent as Bearer)",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBUCKET_READ_ONLY",
+          "description": "true hides and refuses every write",
+          "isRequired": false,
+          "format": "boolean",
+          "isSecret": false
+        },
+        {
+          "name": "BITBUCKET_TOOLS",
+          "description": "all, curated or code",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
