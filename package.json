@@ -24,10 +24,10 @@
   "author": "Adarsh B A",
   "repository": {
     "type": "git",
-    "url": "https://github.com/adarshba/bitbucket-data-center-mcp"
+    "url": "git+https://github.com/adarshba/bitbucket-data-center-mcp.git"
   },
   "bin": {
-    "bitbucket-data-center-mcp": "./dist/index.js"
+    "bitbucket-data-center-mcp": "dist/index.js"
   },
   "files": [
     "LICENSE",
