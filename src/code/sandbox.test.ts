@@ -26,7 +26,7 @@ describe("runSandbox", () => {
 
   test("fails a memory bomb without taking down the host", async () => {
     const outcome = await runSandbox({
-      code: 'async () => { const chunks = []; while (true) chunks.push("x".repeat(1 << 20) + chunks.length); }',
+      code: 'async () => { const chunks = []; while (true) chunks.push(new ArrayBuffer(1 << 24)); }',
       timeout: 20_000,
     });
     expect(errorOf(outcome)).toMatch(/memory/iu);
