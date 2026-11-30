@@ -2,7 +2,7 @@
 
 > Talk is cheap. Show me the code.
 
-[![npm version](https://badge.fury.io/js/bitbucket-data-center-mcp.svg)](https://www.npmjs.com/package/bitbucket-data-center-mcp)
+[![npm version](https://img.shields.io/npm/v/@adarsh.ba/bitbucket-data-center-mcp)](https://www.npmjs.com/package/@adarsh.ba/bitbucket-data-center-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue.svg)](https://www.typescriptlang.org/)
 
@@ -22,9 +22,9 @@
 ## Installation
 
 ```bash
-npx bitbucket-data-center-mcp
+npx @adarsh.ba/bitbucket-data-center-mcp
 # or with Bun:
-bunx bitbucket-data-center-mcp
+bunx @adarsh.ba/bitbucket-data-center-mcp
 ```
 
 ## Configuration
@@ -51,7 +51,7 @@ Create the token under **Profile > Manage account > HTTP access tokens**. Read p
 claude mcp add bitbucket-data-center-mcp \
   -e BITBUCKET_BASE_URL=https://bitbucket.example.com \
   -e BITBUCKET_TOKEN=your-token \
-  -- npx -y bitbucket-data-center-mcp
+  -- npx -y @adarsh.ba/bitbucket-data-center-mcp
 ```
 
 **Claude Desktop / Cursor**: add to your MCP config:
@@ -61,7 +61,7 @@ claude mcp add bitbucket-data-center-mcp \
   "mcpServers": {
     "bitbucket-data-center-mcp": {
       "command": "npx",
-      "args": ["-y", "bitbucket-data-center-mcp"],
+      "args": ["-y", "@adarsh.ba/bitbucket-data-center-mcp"],
       "env": {
         "BITBUCKET_BASE_URL": "https://bitbucket.example.com",
         "BITBUCKET_TOKEN": "your-token"
@@ -78,7 +78,7 @@ claude mcp add bitbucket-data-center-mcp \
   "mcp": {
     "bitbucket-data-center-mcp": {
       "type": "local",
-      "command": ["npx", "-y", "bitbucket-data-center-mcp"],
+      "command": ["npx", "-y", "@adarsh.ba/bitbucket-data-center-mcp"],
       "environment": {
         "BITBUCKET_BASE_URL": "https://bitbucket.example.com",
         "BITBUCKET_TOKEN": "your-token"

@@ -1,5 +1,5 @@
 {
-  "name": "bitbucket-data-center-mcp",
+  "name": "@adarsh.ba/bitbucket-data-center-mcp",
   "version": "0.1.0",
   "description": "Bitbucket Data Center MCP server: a curated pull request review toolset plus Code Mode over the full REST API",
   "keywords": [
