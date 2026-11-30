@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "types": ["node", "bun"],
+    "paths": {
+      "$constants": ["./src/constants.ts"],
+      "$server": ["./src/server.ts"],
+      "$schema": ["./src/config/schema.ts"],
+      "$config/*": ["./src/config/*"],
+      "$types": ["./src/types/index.ts"],
+      "$types/*": ["./src/types/*"],
+      "$client/*": ["./src/client/*"],
+      "$code/*": ["./src/code/*"],
+      "$tools/*": ["./src/tools/*"],
+      "$package": ["./package.json"],
+      "$spec": ["./spec/bitbucket-dc.json"]
+    },
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "useUnknownInCatchVariables": true
+  },
+  "include": ["src/**/*", "scripts/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

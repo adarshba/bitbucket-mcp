@@ -1,0 +1,73 @@
+{
+  "name": "bitbucket-data-center-mcp",
+  "version": "0.1.0",
+  "description": "Bitbucket Data Center MCP server: a curated pull request review toolset plus Code Mode over the full REST API",
+  "keywords": [
+    "ai-agents",
+    "atlassian",
+    "bitbucket",
+    "bitbucket-data-center",
+    "bitbucket-server",
+    "claude",
+    "code-mode",
+    "code-review",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "pull-request"
+  ],
+  "homepage": "https://github.com/adarshba/bitbucket-data-center-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/adarshba/bitbucket-data-center-mcp/issues"
+  },
+  "license": "MIT",
+  "author": "Adarsh B A",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adarshba/bitbucket-data-center-mcp"
+  },
+  "bin": {
+    "bitbucket-data-center-mcp": "./dist/index.js"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist/"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "bun build src/index.ts --target=node --packages=external --outdir dist && chmod +x dist/index.js",
+    "dev": "bun --watch src/index.ts",
+    "start": "node dist/index.js",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "knip": "knip",
+    "test": "bun run build && bun test",
+    "audit": "bun audit",
+    "check": "bun install --frozen-lockfile && bun run format:check && bun run lint && bun run typecheck && bun run knip && bun run test && bun run audit",
+    "spec": "bun run scripts/build-spec.ts",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "quickjs-emscripten": "^0.32.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^22.20.7",
+    "knip": "^6.49.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "bun@1.4.5",
+  "mcpName": "io.github.adarshba/bitbucket-data-center-mcp"
+}
