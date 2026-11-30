@@ -1,5 +1,5 @@
 {
-  "name": "@adarsh.ba/bitbucket-data-center-mcp",
+  "name": "@adarsh.ba/bitbucket-mcp",
   "version": "0.1.0",
   "description": "Bitbucket Data Center MCP server: a curated pull request review toolset plus Code Mode over the full REST API",
   "keywords": [
@@ -16,18 +16,18 @@
     "model-context-protocol",
     "pull-request"
   ],
-  "homepage": "https://github.com/adarshba/bitbucket-data-center-mcp#readme",
+  "homepage": "https://github.com/adarshba/bitbucket-mcp#readme",
   "bugs": {
-    "url": "https://github.com/adarshba/bitbucket-data-center-mcp/issues"
+    "url": "https://github.com/adarshba/bitbucket-mcp/issues"
   },
   "license": "MIT",
   "author": "Adarsh B A",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adarshba/bitbucket-data-center-mcp.git"
+    "url": "git+https://github.com/adarshba/bitbucket-mcp.git"
   },
   "bin": {
-    "bitbucket-data-center-mcp": "dist/index.js"
+    "bitbucket-mcp": "dist/index.js"
   },
   "files": [
     "LICENSE",
@@ -69,5 +69,5 @@
     "node": ">=22.0.0"
   },
   "packageManager": "bun@1.4.5",
-  "mcpName": "io.github.adarshba/bitbucket-data-center-mcp"
+  "mcpName": "io.github.adarshba/bitbucket-mcp"
 }

@@ -2,7 +2,7 @@
 
 > Talk is cheap. Show me the code.
 
-[![npm version](https://img.shields.io/npm/v/@adarsh.ba/bitbucket-data-center-mcp)](https://www.npmjs.com/package/@adarsh.ba/bitbucket-data-center-mcp)
+[![npm version](https://img.shields.io/npm/v/@adarsh.ba/bitbucket-mcp)](https://www.npmjs.com/package/@adarsh.ba/bitbucket-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue.svg)](https://www.typescriptlang.org/)
 
@@ -22,9 +22,9 @@
 ## Installation
 
 ```bash
-npx @adarsh.ba/bitbucket-data-center-mcp
+npx @adarsh.ba/bitbucket-mcp
 # or with Bun:
-bunx @adarsh.ba/bitbucket-data-center-mcp
+bunx @adarsh.ba/bitbucket-mcp
 ```
 
 ## Configuration
@@ -48,10 +48,10 @@ Create the token under **Profile > Manage account > HTTP access tokens**. Read p
 **Claude Code**:
 
 ```bash
-claude mcp add bitbucket-data-center-mcp \
+claude mcp add bitbucket-mcp \
   -e BITBUCKET_BASE_URL=https://bitbucket.example.com \
   -e BITBUCKET_TOKEN=your-token \
-  -- npx -y @adarsh.ba/bitbucket-data-center-mcp
+  -- npx -y @adarsh.ba/bitbucket-mcp
 ```
 
 **Claude Desktop / Cursor**: add to your MCP config:
@@ -59,9 +59,9 @@ claude mcp add bitbucket-data-center-mcp \
 ```json
 {
   "mcpServers": {
-    "bitbucket-data-center-mcp": {
+    "bitbucket-mcp": {
       "command": "npx",
-      "args": ["-y", "@adarsh.ba/bitbucket-data-center-mcp"],
+      "args": ["-y", "@adarsh.ba/bitbucket-mcp"],
       "env": {
         "BITBUCKET_BASE_URL": "https://bitbucket.example.com",
         "BITBUCKET_TOKEN": "your-token"
@@ -76,9 +76,9 @@ claude mcp add bitbucket-data-center-mcp \
 ```json
 {
   "mcp": {
-    "bitbucket-data-center-mcp": {
+    "bitbucket-mcp": {
       "type": "local",
-      "command": ["npx", "-y", "@adarsh.ba/bitbucket-data-center-mcp"],
+      "command": ["npx", "-y", "@adarsh.ba/bitbucket-mcp"],
       "environment": {
         "BITBUCKET_BASE_URL": "https://bitbucket.example.com",
         "BITBUCKET_TOKEN": "your-token"

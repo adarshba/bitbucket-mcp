@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.adarshba/bitbucket-data-center-mcp",
+  "name": "io.github.adarshba/bitbucket-mcp",
   "title": "Bitbucket Data Center",
   "description": "Bitbucket Data Center MCP: PR review with multi-line comments, plus Code Mode over the REST API.",
   "repository": {
-    "url": "https://github.com/adarshba/bitbucket-data-center-mcp",
+    "url": "https://github.com/adarshba/bitbucket-mcp",
     "source": "github"
   },
   "version": "0.1.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@adarsh.ba/bitbucket-data-center-mcp",
+      "identifier": "@adarsh.ba/bitbucket-mcp",
       "version": "0.1.0",
       "transport": {
         "type": "stdio"

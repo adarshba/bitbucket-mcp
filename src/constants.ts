@@ -1,4 +1,4 @@
-export const PROGRAM_NAME = "bitbucket-data-center-mcp";
+export const PROGRAM_NAME = "bitbucket-mcp";
 
 const SPEC_VERSION = "10.5";
 export const SPEC_SOURCE_URL = `https://dac-static.atlassian.com/server/bitbucket/${SPEC_VERSION}.swagger.v3.json`;
