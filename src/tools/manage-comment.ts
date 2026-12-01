@@ -1,5 +1,5 @@
 import type { ManageCommentInput } from "$types";
-import { pullRequestPath, segment, type DcClient } from "$client/dc.js";
+import { pullRequestPath, segment, type BitbucketClient } from "$client/bitbucket.js";
 import { CommentSchema, VersionSchema } from "$schema";
 
 function required<T>(value: T | undefined, field: string, action: string): T {
@@ -7,7 +7,7 @@ function required<T>(value: T | undefined, field: string, action: string): T {
   return value;
 }
 
-export function createManageCommentHandler(client: DcClient) {
+export function createManageCommentHandler(client: BitbucketClient) {
   return async (input: ManageCommentInput) => {
     const base = pullRequestPath(input.project, input.repository, input.pull_request_id);
     const path = `${base}/comments/${segment(input.comment_id)}`;

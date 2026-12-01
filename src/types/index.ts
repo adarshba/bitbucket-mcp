@@ -2,7 +2,7 @@ export type { ResolvedConfig, ConfigResolutionResult } from "./config.js";
 
 export type {
   Call,
-  DcRequest,
+  BitbucketRequest,
   LineType,
   CommentAnchor,
   MultilineSpan,
@@ -15,13 +15,16 @@ export type {
 export type { Json, SandboxOptions, SandboxOutcome } from "./code.js";
 
 export type {
-  Tool,
   GetPullRequestInput,
+  GetPullRequestOutput,
   ListPullRequestsInput,
+  ListPullRequestsOutput,
+  PullRequestOutput,
   GetPullRequestDiffInput,
   CreatePullRequestInput,
   UpdatePullRequestInput,
   MergePullRequestInput,
+  MergePullRequestOutput,
   AddCommentInput,
   ManageCommentInput,
   SubmitReviewInput,

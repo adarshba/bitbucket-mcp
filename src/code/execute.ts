@@ -1,11 +1,11 @@
 import type { ExecuteInput } from "$types";
 import { z } from "zod";
-import type { DcClient } from "$client/dc.js";
+import type { BitbucketClient } from "$client/bitbucket.js";
 import { runSandbox } from "$code/sandbox.js";
 import { format } from "$code/truncate.js";
 import { RequestSchema } from "$schema";
 
-export function createExecuteHandler(client: DcClient, timeout: number, readOnly: boolean) {
+export function createExecuteHandler(client: BitbucketClient, timeout: number, readOnly: boolean) {
   function request(args: unknown, signal: AbortSignal): Promise<unknown> {
     const parsed = RequestSchema.safeParse(args);
     if (!parsed.success) {

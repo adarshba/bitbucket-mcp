@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { DcClient } from "$client/dc.js";
+import { BitbucketClient } from "$client/bitbucket.js";
 import { loadConfig } from "$config/loader.js";
 import { FileDiffSchema } from "$schema";
 import { buildAnchor, createAddCommentHandler, multilineSpan } from "$tools/add-comment.js";
@@ -72,7 +72,7 @@ describe("createAddCommentHandler", () => {
       const address: AddressInfo | string | null = server.address();
       if (address === null || typeof address === "string") throw new Error("Server has no port");
       const { config } = loadConfig({ BITBUCKET_BASE_URL: `http://127.0.0.1:${address.port}`, BITBUCKET_TOKEN: "t" });
-      const add = createAddCommentHandler(new DcClient(config));
+      const add = createAddCommentHandler(new BitbucketClient(config));
       const failure = await add({
         project: "P",
         repository: "r",

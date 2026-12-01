@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import type { AnchorSchema, LineTypeSchema, RequestSchema } from "$schema";
+import type { AnchorOutputSchema, AnchorSchema, CommentOutputSchema, LineTypeSchema, RequestSchema } from "$schema";
 
-export type DcRequest = z.infer<typeof RequestSchema>;
+export type BitbucketRequest = z.infer<typeof RequestSchema>;
 
 export type LineType = z.infer<typeof LineTypeSchema>;
 
@@ -43,29 +43,12 @@ export type RawComment = {
   comments?: RawComment[] | undefined;
 };
 
-export type CommentView = {
-  id: number;
-  version: number;
-  author: string;
-  text: string;
-  created?: string | undefined;
-  edited?: string | undefined;
-  task?: string | undefined;
-  thread_resolved?: true | undefined;
-  pending?: true | undefined;
-  anchor?: AnchorView | undefined;
-  replies?: CommentView[] | undefined;
-};
+export type CommentView = z.infer<typeof CommentOutputSchema>;
 
-export type AnchorView = {
-  path?: string | undefined;
-  line?: number | undefined;
-  line_type?: string | undefined;
-  start_line?: number | undefined;
-};
+export type AnchorView = z.infer<typeof AnchorOutputSchema>;
 
 export type Call = {
-  method: DcRequest["method"];
+  method: BitbucketRequest["method"];
   url: URL;
   headers: Record<string, string>;
   body: string | null;

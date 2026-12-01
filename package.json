@@ -1,6 +1,6 @@
 {
   "name": "@adarsh.ba/bitbucket-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Bitbucket MCP server for Bitbucket Data Center: pull request review tools plus Code Mode over the full REST API",
   "keywords": [
     "ai-agents",
@@ -52,11 +52,12 @@
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "quickjs-emscripten": "^0.32.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@types/bun": "^1.4.5",
     "@types/node": "^22.20.7",
     "knip": "^6.49.0",

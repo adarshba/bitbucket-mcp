@@ -6,7 +6,7 @@ import {
   RETRY_MAX_DELAY_MS,
   RETRYABLE_GET_STATUSES,
 } from "$constants";
-import type { Call, DcRequest, ResolvedConfig } from "$types";
+import type { Call, BitbucketRequest, ResolvedConfig } from "$types";
 import { ApplicationPropertiesSchema, ErrorBodySchema } from "$schema";
 
 const UNSAFE_SEGMENT = /^\.{1,2}$|[/\\\p{Cc}]/u;
@@ -88,7 +88,7 @@ function errorMessage(text: string): string {
     .slice(0, MAX_ERROR_DETAIL_CHARS);
 }
 
-export class DcClient {
+export class BitbucketClient {
   private readonly baseUrl: string;
   private readonly origin: string;
   private readonly restPrefix: string;
@@ -130,7 +130,7 @@ export class DcClient {
     return url;
   }
 
-  request({ method, path, query, body, accept }: DcRequest, signal?: AbortSignal): Promise<unknown> {
+  request({ method, path, query, body, accept }: BitbucketRequest, signal?: AbortSignal): Promise<unknown> {
     let url: URL;
     try {
       url = this.resolve(path);

@@ -3,13 +3,13 @@ import { once } from "node:events";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
-import { BitbucketError, DcClient, atLeast, filePath, segment } from "$client/dc.js";
+import { BitbucketError, BitbucketClient, atLeast, filePath, segment } from "$client/bitbucket.js";
 import { loadConfig } from "$config/loader.js";
 
 const { config } = loadConfig({ BITBUCKET_BASE_URL: "https://bb.example.com/ctx", BITBUCKET_TOKEN: "t" });
-const client = new DcClient(config);
+const client = new BitbucketClient(config);
 
-describe("DcClient.resolve", () => {
+describe("BitbucketClient.resolve", () => {
   test("keeps /rest/ paths under the configured base", () => {
     expect(client.resolve("/rest/api/latest/projects?limit=1").href).toBe(
       "https://bb.example.com/ctx/rest/api/latest/projects?limit=1",
@@ -98,15 +98,15 @@ function failureOf(promise: Promise<unknown>): Promise<string> {
   return promise.then(() => "", String);
 }
 
-function mockClient(timeout = 5000): DcClient {
-  return new DcClient(
+function mockClient(timeout = 5000): BitbucketClient {
+  return new BitbucketClient(
     loadConfig({ BITBUCKET_BASE_URL: mockUrl, BITBUCKET_TOKEN: "t", BITBUCKET_TIMEOUT_MS: String(timeout) }).config,
   );
 }
 
-describe("DcClient.request against a live socket", () => {
+describe("BitbucketClient.request against a live socket", () => {
   test("version() refetches after a response that fails to decode", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     seen.length = 0;
     replies.push(
       (_, res) => {
@@ -116,35 +116,35 @@ describe("DcClient.request against a live socket", () => {
         res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ version: "9.4.0" }));
       },
     );
-    expect(await failureOf(dc.version())).toContain("Invalid input");
-    expect(await dc.version()).toBe("9.4.0");
+    expect(await failureOf(bitbucket.version())).toContain("Invalid input");
+    expect(await bitbucket.version()).toBe("9.4.0");
     expect(seen).toHaveLength(2);
   });
 
   test("does not follow redirects", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     seen.length = 0;
     replies.push((_, res) => {
       res.writeHead(302, { location: `${mockUrl}/rest/elsewhere` }).end();
     });
-    const failure = await failureOf(dc.request({ method: "POST", path: "/rest/api/latest/x", body: { a: 1 } }));
+    const failure = await failureOf(bitbucket.request({ method: "POST", path: "/rest/api/latest/x", body: { a: 1 } }));
     expect(failure).toContain("POST /rest/api/latest/x was redirected (HTTP 302)");
     expect(seen).toEqual(["POST /rest/api/latest/x"]);
   });
 
   test("reports a stalled body as a timeout", async () => {
-    const dc = mockClient(300);
+    const bitbucket = mockClient(300);
     replies.push((_, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       res.write("{");
     });
-    expect(await failureOf(dc.request({ method: "POST", path: "/rest/api/latest/slow" }))).toBe(
+    expect(await failureOf(bitbucket.request({ method: "POST", path: "/rest/api/latest/slow" }))).toBe(
       "Error: POST /rest/api/latest/slow timed out after 300 ms",
     );
   });
 
   test("aborts an in-flight request when the caller's signal fires", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     let closed = false;
     let answered = false;
     replies.push((req, res) => {
@@ -161,7 +161,9 @@ describe("DcClient.request against a live socket", () => {
       controller.abort();
     }, 100);
     expect(
-      await failureOf(dc.request({ method: "POST", path: "/rest/api/latest/write", body: {} }, controller.signal)),
+      await failureOf(
+        bitbucket.request({ method: "POST", path: "/rest/api/latest/write", body: {} }, controller.signal),
+      ),
     ).toBe("Error: POST /rest/api/latest/write aborted");
     await sleep(1200);
     expect(closed).toBe(true);
@@ -169,9 +171,9 @@ describe("DcClient.request against a live socket", () => {
   });
 });
 
-describe("DcClient retries and error bodies", () => {
+describe("BitbucketClient retries and error bodies", () => {
   test("retries a GET on 503 honouring Retry-After", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     seen.length = 0;
     replies.push(
       (_, res) => {
@@ -181,38 +183,38 @@ describe("DcClient retries and error bodies", () => {
         res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
       },
     );
-    expect(await dc.request({ method: "GET", path: "/rest/api/latest/x" })).toEqual({ ok: true });
+    expect(await bitbucket.request({ method: "GET", path: "/rest/api/latest/x" })).toEqual({ ok: true });
     expect(seen).toHaveLength(2);
   });
 
   test("gives up after the last attempt with jittered backoff", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     seen.length = 0;
     for (let attempt = 0; attempt < 3; attempt++) {
       replies.push((_, res) => {
         res.writeHead(502, { "content-type": "text/html" }).end("<html><body><h1>Bad   gateway</h1></body></html>");
       });
     }
-    expect(await failureOf(dc.request({ method: "GET", path: "/rest/api/latest/x" }))).toBe(
+    expect(await failureOf(bitbucket.request({ method: "GET", path: "/rest/api/latest/x" }))).toBe(
       "BitbucketError: GET /rest/api/latest/x returned HTTP 502: Bad gateway",
     );
     expect(seen).toHaveLength(3);
   });
 
   test("does not retry a POST on 503", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     seen.length = 0;
     replies.push((_, res) => {
       res.writeHead(503, { "x-arequestid": "abc" }).end();
     });
-    expect(await failureOf(dc.request({ method: "POST", path: "/rest/api/latest/x", body: {} }))).toBe(
+    expect(await failureOf(bitbucket.request({ method: "POST", path: "/rest/api/latest/x", body: {} }))).toBe(
       "BitbucketError: POST /rest/api/latest/x returned HTTP 503 (request id abc)",
     );
     expect(seen).toHaveLength(1);
   });
 
   test("returns text for invalid JSON and for text responses", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     replies.push(
       (_, res) => {
         res.writeHead(200, { "content-type": "application/json" }).end("not json");
@@ -224,17 +226,19 @@ describe("DcClient retries and error bodies", () => {
         res.writeHead(204).end();
       },
     );
-    expect(await dc.request({ method: "GET", path: "/rest/a" })).toBe("not json");
-    expect(await dc.request({ method: "GET", path: "/rest/b" })).toBe("plain");
-    expect(await dc.request({ method: "DELETE", path: "/rest/c" })).toBeUndefined();
+    expect(await bitbucket.request({ method: "GET", path: "/rest/a" })).toBe("not json");
+    expect(await bitbucket.request({ method: "GET", path: "/rest/b" })).toBe("plain");
+    expect(await bitbucket.request({ method: "DELETE", path: "/rest/c" })).toBeUndefined();
   });
 
   test("reports a refused connection with its cause, after retrying a GET", async () => {
-    const dc = new DcClient(loadConfig({ BITBUCKET_BASE_URL: "http://127.0.0.1:9", BITBUCKET_TOKEN: "t" }).config);
-    expect(await failureOf(dc.request({ method: "POST", path: "/rest/api/latest/x" }))).toStartWith(
+    const bitbucket = new BitbucketClient(
+      loadConfig({ BITBUCKET_BASE_URL: "http://127.0.0.1:9", BITBUCKET_TOKEN: "t" }).config,
+    );
+    expect(await failureOf(bitbucket.request({ method: "POST", path: "/rest/api/latest/x" }))).toStartWith(
       "Error: POST /rest/api/latest/x failed:",
     );
-    expect(await failureOf(dc.request({ method: "GET", path: "/rest/api/latest/x" }))).toStartWith(
+    expect(await failureOf(bitbucket.request({ method: "GET", path: "/rest/api/latest/x" }))).toStartWith(
       "Error: GET /rest/api/latest/x failed:",
     );
   });
@@ -246,10 +250,10 @@ describe("DcClient retries and error bodies", () => {
   });
 
   test("withFreshVersion rethrows a 409 when the version did not change", async () => {
-    const dc = mockClient();
+    const bitbucket = mockClient();
     let attempts = 0;
     const conflict = await failureOf(
-      dc.withFreshVersion(
+      bitbucket.withFreshVersion(
         () => Promise.resolve({ version: 1 }),
         () => {
           attempts++;

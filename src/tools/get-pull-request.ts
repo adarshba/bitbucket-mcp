@@ -1,5 +1,5 @@
-import type { GetPullRequestInput } from "$types";
-import { BitbucketError, pullRequestPath, type DcClient } from "$client/dc.js";
+import type { GetPullRequestInput, GetPullRequestOutput } from "$types";
+import { BitbucketError, pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { PAGE_LIMIT } from "$constants";
 import {
   AutoMergeSchema,
@@ -14,8 +14,8 @@ function settle<T>(promise: Promise<T>): Promise<T | { error: string }> {
   return promise.catch((err: unknown) => ({ error: err instanceof Error ? err.message : String(err) }));
 }
 
-export function createGetPullRequestHandler(client: DcClient) {
-  return async (input: GetPullRequestInput) => {
+export function createGetPullRequestHandler(client: BitbucketClient) {
+  return async (input: GetPullRequestInput): Promise<GetPullRequestOutput> => {
     const base = pullRequestPath(input.project, input.repository, input.pull_request_id);
     const get = (path: string, query?: Record<string, string | number>) =>
       client.request({ method: "GET", path: `${base}${path}`, query });

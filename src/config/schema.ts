@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AnchorView, CommentView, DiffRow, RawComment } from "$types";
+import type { AnchorView, CommentView, DiffRow, PullRequestOutput, RawComment } from "$types";
 import { DEFAULT_CODE_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, LIST_PAGE_LIMIT, PAGE_LIMIT } from "$constants";
 
 export const EnvSchema = z.object({
@@ -115,7 +115,7 @@ export const PullRequestSchema = z
     updatedDate: z.number().optional(),
     links: z.object({ self: z.array(z.object({ href: z.string() })).optional() }).optional(),
   })
-  .transform((pr) => ({
+  .transform((pr): PullRequestOutput => ({
     id: pr.id,
     version: pr.version,
     title: pr.title,
@@ -274,6 +274,89 @@ export const AutoMergeSchema = z
     commit: auto.fromHash ?? undefined,
     requested: isoDate(auto.createdDate),
   }));
+
+const RefOutput = z.strictObject({ branch: z.string(), commit: z.string().optional(), repository: z.string() });
+
+export const PullRequestOutputSchema = z.strictObject({
+  id: z.number(),
+  version: z.number(),
+  title: z.string(),
+  description: z.string().optional(),
+  state: z.string(),
+  draft: z.literal(true).optional(),
+  author: z.string(),
+  from: RefOutput,
+  to: RefOutput,
+  reviewers: z.strictObject({ approved: z.array(z.string()), needs_work: z.array(z.string()), pending: z.number() }),
+  created: z.string().optional(),
+  updated: z.string().optional(),
+  url: z.string().optional(),
+});
+
+export const AnchorOutputSchema = z.strictObject({
+  path: z.string().optional(),
+  line: z.number().optional(),
+  line_type: z.string().optional(),
+  start_line: z.number().optional(),
+});
+
+export const CommentOutputSchema = z.strictObject({
+  id: z.number(),
+  version: z.number(),
+  author: z.string(),
+  text: z.string(),
+  created: z.string().optional(),
+  edited: z.string().optional(),
+  task: z.string().optional(),
+  thread_resolved: z.literal(true).optional(),
+  pending: z.literal(true).optional(),
+  anchor: AnchorOutputSchema.optional(),
+  get replies() {
+    return z.array(CommentOutputSchema).optional();
+  },
+});
+
+const Failure = z.strictObject({ error: z.string() });
+const Comments = z.union([z.array(CommentOutputSchema), Failure]);
+
+export const GetPullRequestOutputSchema = PullRequestOutputSchema.extend({
+  my_status: z.string().optional(),
+  merge: z
+    .union([
+      z.strictObject({
+        can_merge: z.boolean(),
+        conflicted: z.boolean().optional(),
+        outcome: z.string().optional(),
+        vetoes: z.array(z.string()),
+      }),
+      Failure,
+    ])
+    .optional(),
+  auto_merge: z
+    .union([
+      z.strictObject({
+        strategy: z.string().optional(),
+        target: z.string().optional(),
+        commit: z.string().optional(),
+        requested: z.string().optional(),
+      }),
+      Failure,
+    ])
+    .optional(),
+  open_tasks: Comments,
+  comment_threads: Comments,
+  more_comments: z.literal(true).optional(),
+  pending_review_comments: Comments,
+});
+
+export const ListPullRequestsOutputSchema = z.strictObject({
+  pull_requests: z.array(PullRequestOutputSchema),
+  next_start: z.number().optional(),
+});
+
+export const MergePullRequestOutputSchema = PullRequestOutputSchema.extend({
+  auto_merge: z.literal("requested").optional(),
+});
 
 const ProjectInput = z.string().min(1).describe("Project key, e.g. PROJ (use ~user for a personal project)");
 const RepositoryInput = z.string().min(1).describe("Repository slug");

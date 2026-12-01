@@ -1,9 +1,9 @@
-import type { MergePullRequestInput } from "$types";
-import { pullRequestPath, type DcClient } from "$client/dc.js";
+import type { MergePullRequestInput, MergePullRequestOutput } from "$types";
+import { pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { VersionSchema, PullRequestSchema } from "$schema";
 
-export function createMergePullRequestHandler(client: DcClient) {
-  return async (input: MergePullRequestInput) => {
+export function createMergePullRequestHandler(client: BitbucketClient) {
+  return async (input: MergePullRequestInput): Promise<MergePullRequestOutput> => {
     const path = pullRequestPath(input.project, input.repository, input.pull_request_id);
     const body = await client.withFreshVersion(
       async () => VersionSchema.parse(await client.request({ method: "GET", path })),

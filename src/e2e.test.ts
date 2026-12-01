@@ -2,15 +2,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { once } from "node:events";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { z } from "zod";
 import { loadConfig } from "$config/loader.js";
 import { createServer as createMcpServer } from "$server";
 
 const TOKEN = "e2e-token";
 const IN_PROCESS = "in-process";
+const MODERN = "2026-07-28";
 const ENTRY = new URL("../dist/index.js", import.meta.url).pathname;
 const PR = "/rest/api/latest/projects/PROJ/repos/app/pull-requests/7";
 const FILE_DIFF = {
@@ -39,6 +39,7 @@ const LARGE_DIFF = DIFF.replace("+added\n", "+added\n".repeat(5000));
 
 const ToolResultSchema = z.object({
   content: z.array(z.object({ type: z.literal("text"), text: z.string() })),
+  structuredContent: z.unknown().optional(),
   isError: z.boolean().optional(),
 });
 const BodySchema = z.record(z.string(), z.json());
@@ -234,9 +235,12 @@ afterAll(() => {
   mock.close();
 });
 
-async function connect(command: string, extra: Record<string, string> = {}): Promise<Client> {
+async function connect(command: string, extra: Record<string, string> = {}, pin?: string): Promise<Client> {
   const env = { BITBUCKET_BASE_URL: baseUrl, BITBUCKET_TOKEN: TOKEN, ...extra };
-  const client = new Client({ name: "e2e", version: "0.0.0" });
+  const client = new Client(
+    { name: "e2e", version: "0.0.0" },
+    pin === undefined ? {} : { versionNegotiation: { mode: { pin } } },
+  );
   if (command === IN_PROCESS) {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await createMcpServer(loadConfig(env).config).connect(serverSide);
@@ -268,17 +272,18 @@ async function callJson(client: Client, name: string, args: Record<string, unkno
 const target = { project: "PROJ", repository: "app", pull_request_id: 7 };
 
 describe.each([
-  ["dist/index.js under node", "node"],
-  ["dist/index.js under bun", process.execPath],
-  ["the server in process", IN_PROCESS],
-])("%s", (_, command) => {
+  ["dist/index.js under node", "node", undefined],
+  ["dist/index.js under node on protocol 2026-07-28", "node", MODERN],
+  ["dist/index.js under bun", process.execPath, undefined],
+  ["the server in process", IN_PROCESS, undefined],
+])("%s", (_, command, pin) => {
   let client: Client;
 
   beforeAll(async () => {
     prVersion = 3;
     staleOnce = true;
     recorded.length = 0;
-    client = await connect(command);
+    client = await connect(command, {}, pin);
   });
 
   afterAll(async () => {
@@ -306,6 +311,34 @@ describe.each([
     expect(byName.get("execute")?.annotations?.destructiveHint).toBe(true);
     expect(byName.get("search")?.description).toContain("declare const spec");
     expect(byName.get("search")?.description).not.toContain("interface");
+    expect(byName.get("merge_pull_request")?.title).toBe("Merge pull request");
+    expect(
+      tools
+        .filter((tool) => tool.outputSchema !== undefined)
+        .map((tool) => tool.name)
+        .toSorted(),
+    ).toEqual([
+      "add_comment",
+      "create_pull_request",
+      "get_pull_request",
+      "list_pull_requests",
+      "merge_pull_request",
+      "update_pull_request",
+    ]);
+  });
+
+  test("negotiates the requested protocol era and sends instructions", () => {
+    expect(client.getProtocolEra()).toBe(pin === undefined ? "legacy" : "modern");
+    expect(client.getInstructions()).toContain("submit_review");
+    expect(client.getInstructions()).toContain("search");
+  });
+
+  test("structured tools return structuredContent matching their text", async () => {
+    const result = ToolResultSchema.parse(await client.callTool({ name: "get_pull_request", arguments: target }));
+    expect(result.structuredContent).toEqual(JSON.parse(result.content[0]?.text ?? "null"));
+    expect(result.structuredContent).toMatchObject({ id: 7, merge: { can_merge: false } });
+    const diff = ToolResultSchema.parse(await client.callTool({ name: "get_pull_request_diff", arguments: target }));
+    expect(diff.structuredContent).toBeUndefined();
   });
 
   test("get_pull_request merges every review signal", async () => {
@@ -574,9 +607,11 @@ describe.each([
     expect(recorded.length).toBe(before);
   });
 
-  test("a result over 1 MB is replaced by a size error", async () => {
-    const outcome = await callJson(client, "execute", { code: `async () => "x".repeat(1100000)`, truncate: false });
-    expect(outcome).toEqual({
+  test("a result over 1 MB becomes a size error", async () => {
+    const failure = await call(client, "execute", { code: `async () => "x".repeat(1100000)`, truncate: false }).catch(
+      String,
+    );
+    expect(JSON.parse(failure.replace(/^Error: /u, ""))).toEqual({
       error: "Response too large to serialize",
       hint: "Narrow the request: a path filter, a smaller limit, or truncate left on.",
     });

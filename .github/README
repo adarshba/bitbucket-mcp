@@ -27,7 +27,7 @@ Quick Start
 -----------
 
   npx @adarsh.ba/bitbucket-mcp
-  bunx @adarsh.ba/bitbucket-mcp      # or with Bun
+  bunx --bun @adarsh.ba/bitbucket-mcp      # or with Bun
 
 From source:
 
@@ -35,7 +35,7 @@ From source:
   bun run build
   BITBUCKET_BASE_URL=https://bitbucket.example.com \
   BITBUCKET_TOKEN=your-token \
-  node dist/index.js
+  bun dist/index.js
 
 
 Configuration
@@ -72,6 +72,12 @@ Claude Code:
     -e BITBUCKET_TOKEN=your-token \
     -- npx -y @adarsh.ba/bitbucket-mcp
 
+  # or with Bun:
+  claude mcp add bitbucket-mcp \
+    -e BITBUCKET_BASE_URL=https://bitbucket.example.com \
+    -e BITBUCKET_TOKEN=your-token \
+    -- bunx --bun @adarsh.ba/bitbucket-mcp
+
 Claude Desktop, Cursor, OpenCode, etc.:
 
   {
@@ -87,7 +93,8 @@ Claude Desktop, Cursor, OpenCode, etc.:
     }
   }
 
-Swap "npx -y" for "bunx" to run on Bun.
+To run on Bun, use "command": "bunx", "args": ["--bun", "@adarsh.ba/bitbucket-mcp"].
+Without --bun, bunx follows the package's node shebang.
 
 
 Tools

@@ -1,5 +1,5 @@
 import type { CreatePullRequestInput } from "$types";
-import { segment, type DcClient } from "$client/dc.js";
+import { segment, type BitbucketClient } from "$client/bitbucket.js";
 import { PullRequestSchema } from "$schema";
 
 export function branchRef(branch: string, project: string, repository: string) {
@@ -9,7 +9,7 @@ export function branchRef(branch: string, project: string, repository: string) {
   };
 }
 
-export function createCreatePullRequestHandler(client: DcClient) {
+export function createCreatePullRequestHandler(client: BitbucketClient) {
   return async (input: CreatePullRequestInput) => {
     const body = await client.request({
       method: "POST",

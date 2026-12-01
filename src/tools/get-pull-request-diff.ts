@@ -1,5 +1,5 @@
 import type { DiffFile, GetPullRequestDiffInput } from "$types";
-import { filePath, pullRequestPath, type DcClient } from "$client/dc.js";
+import { filePath, pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { MAX_DIFF_CHARS } from "$constants";
 
 const SIDE_PREFIX = /^(?:src:\/\/|dst:\/\/|a\/|b\/)/u;
@@ -71,7 +71,7 @@ export function summarizeDiff(diff: string): DiffFile[] {
   return files;
 }
 
-export function createGetPullRequestDiffHandler(client: DcClient) {
+export function createGetPullRequestDiffHandler(client: BitbucketClient) {
   return async (input: GetPullRequestDiffInput) => {
     const base = pullRequestPath(input.project, input.repository, input.pull_request_id);
     const file = input.path === "" ? undefined : input.path;

@@ -1,8 +1,8 @@
 import type { SubmitReviewInput } from "$types";
-import { pullRequestPath, type DcClient } from "$client/dc.js";
+import { pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { PullRequestEditableSchema } from "$schema";
 
-export function createSubmitReviewHandler(client: DcClient) {
+export function createSubmitReviewHandler(client: BitbucketClient) {
   return async (input: SubmitReviewInput) => {
     const base = pullRequestPath(input.project, input.repository, input.pull_request_id);
     if (input.action === "discard") {

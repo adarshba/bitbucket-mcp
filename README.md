@@ -18,13 +18,15 @@
 - **Code Mode**: `search` and `execute` reach the whole Data Center REST API in about 1k tokens of tool definitions
 - **Sandboxed**: agent code runs in QuickJS with memory, time and request limits; the token never enters the sandbox
 - **Read-only mode**: hide write tools and refuse non-GET requests
+- **Typed results**: pull request and comment tools declare an output schema and return `structuredContent`
+- **Current protocol**: serves MCP 2026-07-28 clients and 2025-era clients over stdio
 
 ## Installation
 
 ```bash
 npx @adarsh.ba/bitbucket-mcp
 # or with Bun:
-bunx @adarsh.ba/bitbucket-mcp
+bunx --bun @adarsh.ba/bitbucket-mcp
 ```
 
 ## Configuration
@@ -52,6 +54,12 @@ claude mcp add bitbucket-mcp \
   -e BITBUCKET_BASE_URL=https://bitbucket.example.com \
   -e BITBUCKET_TOKEN=your-token \
   -- npx -y @adarsh.ba/bitbucket-mcp
+
+# or with Bun:
+claude mcp add bitbucket-mcp \
+  -e BITBUCKET_BASE_URL=https://bitbucket.example.com \
+  -e BITBUCKET_TOKEN=your-token \
+  -- bunx --bun @adarsh.ba/bitbucket-mcp
 ```
 
 **Claude Desktop / Cursor**: add to your MCP config:
@@ -89,7 +97,7 @@ claude mcp add bitbucket-mcp \
 }
 ```
 
-Swap `npx -y` for `bunx` to run on Bun.
+To run on Bun, use `"command": "bunx", "args": ["--bun", "@adarsh.ba/bitbucket-mcp"]` in Claude Desktop and Cursor, or `"command": ["bunx", "--bun", "@adarsh.ba/bitbucket-mcp"]` in OpenCode. Without `--bun`, `bunx` follows the package's `node` shebang.
 
 ## Tools
 

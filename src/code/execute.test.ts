@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { DcClient } from "$client/dc.js";
+import { BitbucketClient } from "$client/bitbucket.js";
 import { createExecuteHandler } from "$code/execute.js";
 import { loadConfig } from "$config/loader.js";
 
@@ -13,7 +13,7 @@ const OutcomeSchema = z.object({ error: z.string(), logs: z.array(z.string()) })
 const { config } = loadConfig({ BITBUCKET_BASE_URL: "http://127.0.0.1:9", BITBUCKET_TOKEN: "t" });
 
 async function run(code: string, readOnly: boolean) {
-  const execute = createExecuteHandler(new DcClient(config), 5000, readOnly);
+  const execute = createExecuteHandler(new BitbucketClient(config), 5000, readOnly);
   return OutcomeSchema.parse(JSON.parse(await execute({ code })));
 }
 
@@ -63,7 +63,7 @@ describe("execute timeout", () => {
       const address: AddressInfo | string | null = server.address();
       if (address === null || typeof address === "string") throw new Error("Server has no port");
       const slow = loadConfig({ BITBUCKET_BASE_URL: `http://127.0.0.1:${address.port}`, BITBUCKET_TOKEN: "t" }).config;
-      const execute = createExecuteHandler(new DcClient(slow), 300, false);
+      const execute = createExecuteHandler(new BitbucketClient(slow), 300, false);
       const outcome = OutcomeSchema.parse(
         JSON.parse(
           await execute({

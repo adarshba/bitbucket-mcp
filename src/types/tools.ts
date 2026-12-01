@@ -1,4 +1,3 @@
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import type { z } from "zod";
 import type {
   AddCommentInputSchema,
@@ -6,27 +5,28 @@ import type {
   ExecuteInputSchema,
   GetPullRequestDiffInputSchema,
   GetPullRequestInputSchema,
+  GetPullRequestOutputSchema,
   ListPullRequestsInputSchema,
+  ListPullRequestsOutputSchema,
   ManageCommentInputSchema,
   MergePullRequestInputSchema,
+  MergePullRequestOutputSchema,
+  PullRequestOutputSchema,
   SearchInputSchema,
   SubmitReviewInputSchema,
   UpdatePullRequestInputSchema,
 } from "$schema";
 
-export type Tool = {
-  description: string;
-  inputSchema: z.ZodObject;
-  annotations: ToolAnnotations;
-  call: (args: unknown) => Promise<unknown>;
-};
-
 export type GetPullRequestInput = z.infer<typeof GetPullRequestInputSchema>;
+export type GetPullRequestOutput = z.infer<typeof GetPullRequestOutputSchema>;
 export type ListPullRequestsInput = z.infer<typeof ListPullRequestsInputSchema>;
+export type ListPullRequestsOutput = z.infer<typeof ListPullRequestsOutputSchema>;
+export type PullRequestOutput = z.infer<typeof PullRequestOutputSchema>;
 export type GetPullRequestDiffInput = z.infer<typeof GetPullRequestDiffInputSchema>;
 export type CreatePullRequestInput = z.infer<typeof CreatePullRequestInputSchema>;
 export type UpdatePullRequestInput = z.infer<typeof UpdatePullRequestInputSchema>;
 export type MergePullRequestInput = z.infer<typeof MergePullRequestInputSchema>;
+export type MergePullRequestOutput = z.infer<typeof MergePullRequestOutputSchema>;
 export type AddCommentInput = z.infer<typeof AddCommentInputSchema>;
 export type ManageCommentInput = z.infer<typeof ManageCommentInputSchema>;
 export type SubmitReviewInput = z.infer<typeof SubmitReviewInputSchema>;

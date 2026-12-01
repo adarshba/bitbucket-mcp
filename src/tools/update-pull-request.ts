@@ -1,9 +1,9 @@
 import type { UpdatePullRequestInput } from "$types";
-import { pullRequestPath, type DcClient } from "$client/dc.js";
+import { pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { PullRequestEditableSchema, PullRequestSchema } from "$schema";
 import { branchRef } from "$tools/create-pull-request.js";
 
-export function createUpdatePullRequestHandler(client: DcClient) {
+export function createUpdatePullRequestHandler(client: BitbucketClient) {
   return async (input: UpdatePullRequestInput) => {
     const path = pullRequestPath(input.project, input.repository, input.pull_request_id);
     const body = await client.withFreshVersion(

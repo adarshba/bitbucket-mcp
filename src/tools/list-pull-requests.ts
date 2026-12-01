@@ -1,5 +1,5 @@
-import type { ListPullRequestsInput } from "$types";
-import { segment, type DcClient } from "$client/dc.js";
+import type { ListPullRequestsInput, ListPullRequestsOutput } from "$types";
+import { segment, type BitbucketClient } from "$client/bitbucket.js";
 import { PullRequestPageSchema } from "$schema";
 
 function request(input: ListPullRequestsInput) {
@@ -28,8 +28,8 @@ function request(input: ListPullRequestsInput) {
   };
 }
 
-export function createListPullRequestsHandler(client: DcClient) {
-  return async (input: ListPullRequestsInput) => {
+export function createListPullRequestsHandler(client: BitbucketClient) {
+  return async (input: ListPullRequestsInput): Promise<ListPullRequestsOutput> => {
     const { path, query } = request(input);
     const page = PullRequestPageSchema.parse(await client.request({ method: "GET", path, query }));
     return {

@@ -1,19 +1,32 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import type { z } from "zod";
-import { DcClient } from "$client/dc.js";
+import { McpServer, type CallToolResult, type ToolAnnotations } from "@modelcontextprotocol/server";
+import { BitbucketClient } from "$client/bitbucket.js";
 import { createExecuteHandler } from "$code/execute.js";
 import { createSearchHandler } from "$code/search.js";
-import { BITBUCKET_TYPES, MAX_REQUESTS_PER_EXECUTE, MAX_RESPONSE_BYTES, PROGRAM_NAME, SPEC_TYPES } from "$constants";
+import {
+  BITBUCKET_TYPES,
+  CODE_INSTRUCTIONS,
+  MAX_REQUESTS_PER_EXECUTE,
+  MAX_RESPONSE_BYTES,
+  PROGRAM_NAME,
+  READ_INSTRUCTIONS,
+  RESPONSE_TOO_LARGE,
+  SPEC_TYPES,
+  WRITE_INSTRUCTIONS,
+} from "$constants";
 import {
   AddCommentInputSchema,
+  CommentOutputSchema,
   CreatePullRequestInputSchema,
   ExecuteInputSchema,
   GetPullRequestDiffInputSchema,
   GetPullRequestInputSchema,
+  GetPullRequestOutputSchema,
   ListPullRequestsInputSchema,
+  ListPullRequestsOutputSchema,
   ManageCommentInputSchema,
   MergePullRequestInputSchema,
+  MergePullRequestOutputSchema,
+  PullRequestOutputSchema,
   SearchInputSchema,
   SubmitReviewInputSchema,
   UpdatePullRequestInputSchema,
@@ -27,112 +40,168 @@ import { createManageCommentHandler } from "$tools/manage-comment.js";
 import { createMergePullRequestHandler } from "$tools/merge-pull-request.js";
 import { createSubmitReviewHandler } from "$tools/submit-review.js";
 import { createUpdatePullRequestHandler } from "$tools/update-pull-request.js";
-import type { ResolvedConfig, Tool } from "$types";
+import type { ResolvedConfig } from "$types";
 
 const READ: ToolAnnotations = { readOnlyHint: true, openWorldHint: true };
 const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
 const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, openWorldHint: true };
 
-function safeSerialize(value: unknown): string {
-  const text = typeof value === "string" ? value : JSON.stringify(value);
-  if (Buffer.byteLength(text, "utf-8") > MAX_RESPONSE_BYTES) {
-    return JSON.stringify({
-      error: "Response too large to serialize",
-      hint: "Narrow the request: a path filter, a smaller limit, or truncate left on.",
-    });
-  }
-  return text;
+function text(output: unknown): CallToolResult {
+  const serialized = typeof output === "string" ? output : JSON.stringify(output);
+  return Buffer.byteLength(serialized, "utf-8") > MAX_RESPONSE_BYTES
+    ? { content: [{ type: "text", text: RESPONSE_TOO_LARGE }], isError: true }
+    : { content: [{ type: "text", text: serialized }] };
 }
 
-function tool<S extends z.ZodObject>(
-  description: string,
-  inputSchema: S,
-  annotations: ToolAnnotations,
-  handler: (input: z.infer<S>) => Promise<unknown>,
-): Tool {
-  return { description, inputSchema, annotations, call: (args) => handler(inputSchema.parse(args)) };
-}
-
-function register(server: McpServer, name: string, { description, inputSchema, annotations, call }: Tool): void {
-  server.registerTool(name, { description, inputSchema, annotations }, async (args) => ({
-    content: [{ type: "text", text: safeSerialize(await call(args)) }],
-  }));
+function structured(output: object): CallToolResult {
+  const result = text(output);
+  return result.isError === true ? result : { ...result, structuredContent: output };
 }
 
 export function createServer(config: ResolvedConfig): McpServer {
-  const server = new McpServer({
-    name: PROGRAM_NAME,
-    version: config.version,
-  });
+  const curated = config.tools !== "code";
+  const writable = curated && !config.readOnly;
+  const code = config.tools !== "curated";
+  const review = writable ? `${READ_INSTRUCTIONS} ${WRITE_INSTRUCTIONS}` : READ_INSTRUCTIONS;
+  const instructions = [curated ? review : undefined, code ? CODE_INSTRUCTIONS : undefined].filter(Boolean).join(" ");
 
-  const client = new DcClient(config);
+  const server = new McpServer({ name: PROGRAM_NAME, version: config.version }, { instructions });
+  const client = new BitbucketClient(config);
 
-  const reads: Record<string, Tool> = {
-    get_pull_request: tool(
-      "Get a pull request with reviewers, merge checks, auto-merge state, open tasks, comment threads " +
-        "and your pending review comments.",
-      GetPullRequestInputSchema,
-      READ,
-      createGetPullRequestHandler(client),
-    ),
-    list_pull_requests: tool(
-      "List pull requests in a repository, or across all repositories on your dashboard when project and repository are omitted.",
-      ListPullRequestsInputSchema,
-      READ,
-      createListPullRequestsHandler(client),
-    ),
-    get_pull_request_diff: tool(
-      "Get a pull request's unified diff as raw text, optionally for one file.",
-      GetPullRequestDiffInputSchema,
-      READ,
-      createGetPullRequestDiffHandler(client),
-    ),
-  };
+  if (curated) {
+    const getPullRequest = createGetPullRequestHandler(client);
+    server.registerTool(
+      "get_pull_request",
+      {
+        title: "Get pull request",
+        description:
+          "Get a pull request with reviewers, merge checks, auto-merge state, open tasks, comment threads " +
+          "and your pending review comments.",
+        inputSchema: GetPullRequestInputSchema,
+        outputSchema: GetPullRequestOutputSchema,
+        annotations: READ,
+      },
+      async (input) => structured(await getPullRequest(input)),
+    );
 
-  const writes: Record<string, Tool> = {
-    create_pull_request: tool(
-      "Create a pull request, optionally as a draft.",
-      CreatePullRequestInputSchema,
-      WRITE,
-      createCreatePullRequestHandler(client),
-    ),
-    update_pull_request: tool(
-      "Update a pull request's title, description, target branch, reviewers or draft state. Omitted fields are kept.",
-      UpdatePullRequestInputSchema,
-      WRITE,
-      createUpdatePullRequestHandler(client),
-    ),
-    merge_pull_request: tool(
-      "Merge a pull request now, or with auto_merge once its merge checks pass.",
-      MergePullRequestInputSchema,
-      DESTRUCTIVE,
-      createMergePullRequestHandler(client),
-    ),
-    add_comment: tool(
-      "Comment on a pull request: general, reply (parent_id), file (path), inline (path, line, line_type) " +
-        "or a multi-line range (start_line, DC 9.2+). Optional suggestion block, BLOCKER task, or pending draft-review comment.",
-      AddCommentInputSchema,
-      WRITE,
-      createAddCommentHandler(client),
-    ),
-    manage_comment: tool(
-      "Edit, delete, resolve or reopen a thread or task, apply a suggestion, or add or remove a reaction on a pull request comment.",
-      ManageCommentInputSchema,
-      DESTRUCTIVE,
-      createManageCommentHandler(client),
-    ),
-    submit_review: tool(
-      "Publish your pending review comments with an optional status (approved, needs_work, unapproved) and summary comment, " +
-        "or discard them.",
-      SubmitReviewInputSchema,
-      DESTRUCTIVE,
-      createSubmitReviewHandler(client),
-    ),
-  };
+    const listPullRequests = createListPullRequestsHandler(client);
+    server.registerTool(
+      "list_pull_requests",
+      {
+        title: "List pull requests",
+        description:
+          "List pull requests in a repository, or across all repositories on your dashboard when project and repository are omitted.",
+        inputSchema: ListPullRequestsInputSchema,
+        outputSchema: ListPullRequestsOutputSchema,
+        annotations: READ,
+      },
+      async (input) => structured(await listPullRequests(input)),
+    );
 
-  const code: Record<string, Tool> = {
-    search: tool(
-      `Search the Bitbucket Data Center REST API spec. $refs are resolved inline; paths start with /rest/ and are ready for execute.
+    const getPullRequestDiff = createGetPullRequestDiffHandler(client);
+    server.registerTool(
+      "get_pull_request_diff",
+      {
+        title: "Get pull request diff",
+        description: "Get a pull request's unified diff as raw text, optionally for one file.",
+        inputSchema: GetPullRequestDiffInputSchema,
+        annotations: READ,
+      },
+      async (input) => text(await getPullRequestDiff(input)),
+    );
+  }
+
+  if (writable) {
+    const createPullRequest = createCreatePullRequestHandler(client);
+    server.registerTool(
+      "create_pull_request",
+      {
+        title: "Create pull request",
+        description: "Create a pull request, optionally as a draft.",
+        inputSchema: CreatePullRequestInputSchema,
+        outputSchema: PullRequestOutputSchema,
+        annotations: WRITE,
+      },
+      async (input) => structured(await createPullRequest(input)),
+    );
+
+    const updatePullRequest = createUpdatePullRequestHandler(client);
+    server.registerTool(
+      "update_pull_request",
+      {
+        title: "Update pull request",
+        description:
+          "Update a pull request's title, description, target branch, reviewers or draft state. Omitted fields are kept.",
+        inputSchema: UpdatePullRequestInputSchema,
+        outputSchema: PullRequestOutputSchema,
+        annotations: WRITE,
+      },
+      async (input) => structured(await updatePullRequest(input)),
+    );
+
+    const mergePullRequest = createMergePullRequestHandler(client);
+    server.registerTool(
+      "merge_pull_request",
+      {
+        title: "Merge pull request",
+        description: "Merge a pull request now, or with auto_merge once its merge checks pass.",
+        inputSchema: MergePullRequestInputSchema,
+        outputSchema: MergePullRequestOutputSchema,
+        annotations: DESTRUCTIVE,
+      },
+      async (input) => structured(await mergePullRequest(input)),
+    );
+
+    const addComment = createAddCommentHandler(client);
+    server.registerTool(
+      "add_comment",
+      {
+        title: "Add comment",
+        description:
+          "Comment on a pull request: general, reply (parent_id), file (path), inline (path, line, line_type) " +
+          "or a multi-line range (start_line, DC 9.2+). Optional suggestion block, BLOCKER task, or pending draft-review comment.",
+        inputSchema: AddCommentInputSchema,
+        outputSchema: CommentOutputSchema,
+        annotations: WRITE,
+      },
+      async (input) => structured(await addComment(input)),
+    );
+
+    const manageComment = createManageCommentHandler(client);
+    server.registerTool(
+      "manage_comment",
+      {
+        title: "Manage comment",
+        description:
+          "Edit, delete, resolve or reopen a thread or task, apply a suggestion, or add or remove a reaction on a pull request comment.",
+        inputSchema: ManageCommentInputSchema,
+        annotations: DESTRUCTIVE,
+      },
+      async (input) => text(await manageComment(input)),
+    );
+
+    const submitReview = createSubmitReviewHandler(client);
+    server.registerTool(
+      "submit_review",
+      {
+        title: "Submit review",
+        description:
+          "Publish your pending review comments with an optional status (approved, needs_work, unapproved) and summary comment, " +
+          "or discard them.",
+        inputSchema: SubmitReviewInputSchema,
+        annotations: DESTRUCTIVE,
+      },
+      async (input) => text(await submitReview(input)),
+    );
+  }
+
+  if (code) {
+    const search = createSearchHandler(config.codeTimeout);
+    server.registerTool(
+      "search",
+      {
+        title: "Search the REST API spec",
+        description: `Search the Bitbucket Data Center REST API spec. $refs are resolved inline; paths start with /rest/ and are ready for execute.
 
 Types:
 ${SPEC_TYPES}
@@ -158,20 +227,26 @@ async () => spec.paths["/rest/api/latest/projects/{projectKey}/repos/{repository
 
 // Get an endpoint's query parameters
 async () => spec.paths["/rest/api/latest/projects/{projectKey}/repos/{repositorySlug}/commits"]?.get?.parameters`,
-      SearchInputSchema,
-      { readOnlyHint: true, openWorldHint: false },
-      createSearchHandler(config.codeTimeout),
-    ),
-    execute: tool(
-      `Execute JavaScript that calls the Bitbucket Data Center REST API through bitbucket.request(). Use search first to find endpoints.
+        inputSchema: SearchInputSchema,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async (input) => text(await search(input)),
+    );
+
+    const execute = createExecuteHandler(client, config.codeTimeout, config.readOnly);
+    server.registerTool(
+      "execute",
+      {
+        title: "Execute REST API code",
+        description: `Execute JavaScript that calls the Bitbucket Data Center REST API through bitbucket.request(). Use search first to find endpoints.
 
 Available in your code:
 ${BITBUCKET_TYPES}
 Your code must be an async arrow function that returns the result. console output is returned in logs.
 A failed request throws an Error naming the method, path, HTTP status and Bitbucket's message.
 Limits: ${config.codeTimeout / 1000} s, ${MAX_REQUESTS_PER_EXECUTE} requests per call. No fetch, require, process or timers.${
-        config.readOnly ? "\nRead-only mode: only GET requests are allowed." : ""
-      }
+          config.readOnly ? "\nRead-only mode: only GET requests are allowed." : ""
+        }
 
 Example: branches matching a name, with their latest commit
 async () => {
@@ -182,21 +257,11 @@ async () => {
   });
   return page.values.map((b) => ({ branch: b.displayId, commit: b.latestCommit }));
 }`,
-      ExecuteInputSchema,
-      config.readOnly ? READ : DESTRUCTIVE,
-      createExecuteHandler(client, config.codeTimeout, config.readOnly),
-    ),
-  };
-
-  const curated = config.readOnly ? reads : { ...reads, ...writes };
-  const selected = {
-    all: { ...curated, ...code },
-    curated,
-    code,
-  }[config.tools];
-
-  for (const [name, entry] of Object.entries(selected)) {
-    register(server, name, entry);
+        inputSchema: ExecuteInputSchema,
+        annotations: config.readOnly ? READ : DESTRUCTIVE,
+      },
+      async (input) => text(await execute(input)),
+    );
   }
 
   return server;

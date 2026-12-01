@@ -1,4 +1,4 @@
-import { atLeast, filePath, pullRequestPath, type DcClient } from "$client/dc.js";
+import { atLeast, filePath, pullRequestPath, type BitbucketClient } from "$client/bitbucket.js";
 import { MULTILINE_MIN_VERSION } from "$constants";
 import type { AddCommentInput, CommentAnchor, DiffRow, LineType, MultilineSpan } from "$types";
 import { CommentSchema, FileDiffSchema } from "$schema";
@@ -75,7 +75,7 @@ export function multilineSpan(
   };
 }
 
-export function createAddCommentHandler(client: DcClient) {
+export function createAddCommentHandler(client: BitbucketClient) {
   return async (input: AddCommentInput) => {
     let anchor = buildAnchor(input);
     if (anchor !== undefined && input.parent_id !== undefined)

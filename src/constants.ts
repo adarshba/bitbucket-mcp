@@ -19,10 +19,21 @@ export const PAGE_LIMIT = 100;
 export const LIST_PAGE_LIMIT = 25;
 
 export const MAX_RESPONSE_BYTES = 1024 * 1024;
+export const RESPONSE_TOO_LARGE = JSON.stringify({
+  error: "Response too large to serialize",
+  hint: "Narrow the request: a path filter, a smaller limit, or truncate left on.",
+});
 export const CHARS_PER_TOKEN = 4;
 export const MAX_RESULT_TOKENS = 6000;
 export const TRUNCATION_MARKER = "--- TRUNCATED ---";
 export const MAX_DIFF_CHARS = MAX_RESULT_TOKENS * CHARS_PER_TOKEN;
+
+export const READ_INSTRUCTIONS =
+  "Review a pull request with get_pull_request, then get_pull_request_diff; " +
+  "when the diff comes back as a per-file summary, fetch the files you need with path.";
+export const WRITE_INSTRUCTIONS =
+  "Queue review comments with add_comment and pending: true, then publish them with your status in one submit_review call.";
+export const CODE_INSTRUCTIONS = "Find Bitbucket REST endpoints with search, then call them with execute.";
 
 export const SANDBOX_MEMORY_LIMIT_BYTES = 64 * 1024 * 1024;
 export const SANDBOX_STACK_SIZE_BYTES = 1024 * 1024;
