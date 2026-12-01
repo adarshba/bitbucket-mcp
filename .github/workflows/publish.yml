@@ -45,6 +45,20 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check server is unregistered
+        id: registry_check
+        run: |
+          name=$(jq -r .name server.json)
+          version=$(jq -r .version server.json)
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            "https://registry.modelcontextprotocol.io/v0/servers/${name/\//%2F}/versions/$version")
+          echo "$name@$version registry status=$status"
+          case "$status" in
+            200) echo "missing=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "missing=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+
       - uses: actions/setup-node@v4
         if: steps.version_check.outputs.changed == 'true'
         with:
@@ -59,7 +73,7 @@ jobs:
         if: steps.version_check.outputs.changed == 'true'
 
       - name: Check server.json matches package.json
-        if: steps.version_check.outputs.changed == 'true'
+        if: steps.version_check.outputs.changed == 'true' || steps.registry_check.outputs.missing == 'true'
         run: |
           test "$(jq -r .version server.json)" = "$(jq -r .version package.json)"
           test "$(jq -r '.packages[0].version' server.json)" = "$(jq -r .version package.json)"
@@ -67,8 +81,22 @@ jobs:
       - run: npm publish --provenance --access public
         if: steps.version_check.outputs.changed == 'true'
 
+      - name: Wait for npm to serve the version
+        if: steps.registry_check.outputs.missing == 'true'
+        run: |
+          name=$(jq -r .name package.json)
+          version=$(jq -r .version package.json)
+          url="https://registry.npmjs.org/${name/\//%2f}/$version"
+          for _ in $(seq 60); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+            if [ "$status" = 200 ]; then exit 0; fi
+            sleep 10
+          done
+          echo "$name@$version not served by npm after 10 minutes (last status $status)"
+          exit 1
+
       - name: Publish to the MCP Registry
-        if: steps.version_check.outputs.changed == 'true'
+        if: steps.registry_check.outputs.missing == 'true'
         run: |
           curl -sSfL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
