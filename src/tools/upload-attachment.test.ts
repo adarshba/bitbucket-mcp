@@ -51,14 +51,18 @@ describe("upload_attachment", () => {
     expect(await failureOf(upload({ ...target, path: dir }))).toContain(`path must be a file: ${dir}`);
   });
 
-  test("reads the attachments list a 9.x server returns", async () => {
-    reply = { attachments: [{ id: "abc", url: "attachment:12/abc", links: { self: [{ href: "https://bb/a" }] } }] };
-    expect(await upload({ ...target, path: file })).toEqual({ id: "abc", url: "attachment:12/abc" });
+  test("reads the attachments list Bitbucket returns", async () => {
+    reply = {
+      attachments: [
+        { id: "149842", url: "https://bb/a/149842", links: { attachment: { href: "attachment:838/149842" } } },
+      ],
+    };
+    expect(await upload({ ...target, path: file })).toEqual({ id: "149842", link: "attachment:838/149842" });
   });
 
   test("reads the single attachment the spec documents", async () => {
     reply = { id: 5, name: "shot.png", url: "attachment:12/5" };
-    expect(await upload({ ...target, path: file })).toEqual({ id: "5", url: "attachment:12/5" });
+    expect(await upload({ ...target, path: file })).toEqual({ id: "5", link: "attachment:12/5" });
   });
 
   test("rejects a response with no attachment", async () => {

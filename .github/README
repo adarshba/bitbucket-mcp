@@ -175,6 +175,7 @@ submit_review
 upload_attachment
   Upload a local file (image, video, any type) to a repository. Returns
   the attachment link to use in pull request descriptions and comments.
+  Needs Data Center 10.5+; older servers answer 404.
 
   project, repository  (required)
   path                 (required) absolute path of the file

@@ -196,7 +196,14 @@ function route(
     case "POST /rest/api/latest/projects/PROJ/repos/app/pull-requests":
       return { status: 201, json: pullRequest({ draft: true }) };
     case "POST /rest/api/latest/projects/PROJ/repos/app/attachments":
-      return { status: 201, json: { attachments: [{ id: "abc123", url: "attachment:12/abc123", links: {} }] } };
+      return {
+        status: 201,
+        json: {
+          attachments: [
+            { id: "abc123", url: "https://mock/a/abc123", links: { attachment: { href: "attachment:12/abc123" } } },
+          ],
+        },
+      };
     case "GET /rest/api/latest/projects/PROJ/repos/app/branches":
       return { status: 200, json: page([{ id: "refs/heads/release/1", displayId: "release/1", latestCommit: "aaa" }]) };
     default:
@@ -340,7 +347,6 @@ describe.each([
       "list_pull_requests",
       "merge_pull_request",
       "update_pull_request",
-      "upload_attachment",
     ]);
   });
 
@@ -541,7 +547,7 @@ describe.each([
       writeFileSync(path, PNG);
       expect(await callJson(client, "upload_attachment", { project: "PROJ", repository: "app", path })).toEqual({
         id: "abc123",
-        url: "attachment:12/abc123",
+        link: "attachment:12/abc123",
       });
       const sent = recorded.at(-1);
       expect(sent).toMatchObject({ method: "POST", path: "/rest/api/latest/projects/PROJ/repos/app/attachments" });

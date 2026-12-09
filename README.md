@@ -14,7 +14,7 @@
 - **Multi-line comments**: anchor a comment to a line range (Data Center 9.2+)
 - **Draft reviews**: queue pending comments and publish them with your status in one call
 - **Suggestions, tasks and reactions**: suggestion blocks, BLOCKER tasks, apply-suggestion, emoji reactions
-- **Attachments**: upload a local screenshot or video and link it from a PR description
+- **Attachments**: upload a local screenshot or video and link it from a PR description (Data Center 10.5+)
 - **Draft PRs and auto-merge**: create drafts (8.18+) and merge once checks pass (8.15+)
 - **Code Mode**: `search` and `execute` reach the whole Data Center REST API in about 1k tokens of tool definitions
 - **Sandboxed**: agent code runs in QuickJS with memory, time and request limits; the token never enters the sandbox
@@ -112,7 +112,7 @@ To run on Bun, use `"command": "bunx", "args": ["--bun", "@adarsh.ba/bitbucket-m
 | `merge_pull_request`    | Merge now, or set `auto_merge` to merge once checks pass.                                                                                                     |
 | `add_comment`           | General, reply, file, inline or multi-line comment; optional suggestion, BLOCKER task or pending draft comment.                                               |
 | `manage_comment`        | `edit`, `delete`, `resolve_thread`, `reopen_thread`, `resolve_task`, `reopen_task`, `apply_suggestion`, `react`, `unreact`.                                   |
-| `upload_attachment`     | Upload a local file (image, video, any type) from an absolute `path` and get the `attachment:` link to use in PR descriptions and comments.                   |
+| `upload_attachment`     | Upload a local file (image, video, any type) from an absolute `path` and get the `attachment:` link for PR descriptions and comments (DC 10.5+).              |
 | `submit_review`         | Publish pending comments with `approved`, `needs_work` or `unapproved`, or discard them.                                                                      |
 | `search`                | Run JavaScript against the Data Center REST API spec to find endpoints.                                                                                       |
 | `execute`               | Run JavaScript that calls any Data Center REST endpoint.                                                                                                      |

@@ -360,16 +360,26 @@ export const MergePullRequestOutputSchema = PullRequestOutputSchema.extend({
 
 export const UploadAttachmentOutputSchema = z.strictObject({
   id: z.string(),
-  url: z.string(),
+  link: z.string().describe("attachment: link to put in descriptions and comments"),
 });
 
-const AttachmentSchema = z.object({ id: z.union([z.string(), z.number()]).transform(String), url: z.string() });
+const AttachmentId = z.union([z.string(), z.number()]).transform(String);
 
 export const AttachmentUploadSchema = z
-  .union([z.object({ attachments: z.tuple([AttachmentSchema], AttachmentSchema) }), AttachmentSchema])
+  .union([
+    z.object({
+      attachments: z.tuple([
+        z.object({ id: AttachmentId, links: z.object({ attachment: z.object({ href: z.string() }) }) }),
+      ]),
+    }),
+    z.object({ id: AttachmentId, url: z.string() }),
+  ])
   .transform((body): UploadAttachmentOutput => {
-    const { id, url } = "attachments" in body ? body.attachments[0] : body;
-    return { id, url };
+    if ("attachments" in body) {
+      const [{ id, links }] = body.attachments;
+      return { id, link: links.attachment.href };
+    }
+    return { id: body.id, link: body.url };
   });
 
 const ProjectInput = z.string().min(1).describe("Project key, e.g. PROJ (use ~user for a personal project)");

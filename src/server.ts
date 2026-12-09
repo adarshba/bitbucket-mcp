@@ -31,7 +31,6 @@ import {
   SubmitReviewInputSchema,
   UpdatePullRequestInputSchema,
   UploadAttachmentInputSchema,
-  UploadAttachmentOutputSchema,
 } from "$schema";
 import { createAddCommentHandler } from "$tools/add-comment.js";
 import { createCreatePullRequestHandler } from "$tools/create-pull-request.js";
@@ -190,9 +189,10 @@ export function createServer(config: ResolvedConfig): McpServer {
         title: "Upload attachment",
         description:
           "Upload a local file (image, video or any other) to a repository. " +
-          "Returns the attachment link to use in pull request descriptions and comments.",
+          "Returns the attachment link to use in pull request descriptions and comments. " +
+          "Needs Data Center 10.5+; older servers answer 404.",
         inputSchema: UploadAttachmentInputSchema,
-        outputSchema: UploadAttachmentOutputSchema,
+        // No outputSchema: behind prompt_security_mcp it replaces a failed call's text with "outputSchema defined but no structured output returned".
         annotations: WRITE,
       },
       async (input) => structured(await uploadAttachment(input)),

@@ -1,6 +1,6 @@
 {
   "name": "@adarsh.ba/bitbucket-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Bitbucket MCP server for Bitbucket Data Center: pull request review tools plus Code Mode over the full REST API",
   "keywords": [
     "ai-agents",
