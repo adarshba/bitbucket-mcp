@@ -15,6 +15,7 @@ export const RETRYABLE_GET_STATUSES: ReadonlySet<number> = new Set([429, 502, 50
 export const MAX_ERROR_DETAIL_CHARS = 300;
 
 export const MULTILINE_MIN_VERSION = "9.2";
+export const ATTACHMENT_MIN_VERSION = "10.5";
 export const PAGE_LIMIT = 100;
 export const LIST_PAGE_LIMIT = 25;
 

@@ -1,8 +1,9 @@
 import { McpServer, type CallToolResult, type ToolAnnotations } from "@modelcontextprotocol/server";
-import { BitbucketClient } from "$client/bitbucket.js";
+import { atLeast, BitbucketClient } from "$client/bitbucket.js";
 import { createExecuteHandler } from "$code/execute.js";
 import { createSearchHandler } from "$code/search.js";
 import {
+  ATTACHMENT_MIN_VERSION,
   BITBUCKET_TYPES,
   CODE_INSTRUCTIONS,
   MAX_REQUESTS_PER_EXECUTE,
@@ -60,7 +61,7 @@ function structured(output: object): CallToolResult {
   return result.isError === true ? result : { ...result, structuredContent: output };
 }
 
-export function createServer(config: ResolvedConfig): McpServer {
+export async function createServer(config: ResolvedConfig): Promise<McpServer> {
   const curated = config.tools !== "code";
   const writable = curated && !config.readOnly;
   const code = config.tools !== "curated";
@@ -69,6 +70,12 @@ export function createServer(config: ResolvedConfig): McpServer {
 
   const server = new McpServer({ name: PROGRAM_NAME, version: config.version }, { instructions });
   const client = new BitbucketClient(config);
+  const uploads =
+    writable &&
+    (await client.version().then(
+      (version) => atLeast(version, ATTACHMENT_MIN_VERSION),
+      () => true,
+    ));
 
   if (curated) {
     const getPullRequest = createGetPullRequestHandler(client);
@@ -182,21 +189,22 @@ export function createServer(config: ResolvedConfig): McpServer {
       async (input) => text(await manageComment(input)),
     );
 
-    const uploadAttachment = createUploadAttachmentHandler(client);
-    server.registerTool(
-      "upload_attachment",
-      {
-        title: "Upload attachment",
-        description:
-          "Upload a local file (image, video or any other) to a repository. " +
-          "Returns the attachment link to use in pull request descriptions and comments. " +
-          "Needs Data Center 10.5+; older servers answer 404.",
-        inputSchema: UploadAttachmentInputSchema,
-        // No outputSchema: behind prompt_security_mcp it replaces a failed call's text with "outputSchema defined but no structured output returned".
-        annotations: WRITE,
-      },
-      async (input) => structured(await uploadAttachment(input)),
-    );
+    if (uploads) {
+      const uploadAttachment = createUploadAttachmentHandler(client);
+      server.registerTool(
+        "upload_attachment",
+        {
+          title: "Upload attachment",
+          description:
+            "Upload a local file (image, video or any other) to a repository. " +
+            "Returns the attachment link to use in pull request descriptions and comments (Data Center 10.5+).",
+          inputSchema: UploadAttachmentInputSchema,
+          // No outputSchema: behind prompt_security_mcp it replaces a failed call's text with "outputSchema defined but no structured output returned".
+          annotations: WRITE,
+        },
+        async (input) => structured(await uploadAttachment(input)),
+      );
+    }
 
     const submitReview = createSubmitReviewHandler(client);
     server.registerTool(

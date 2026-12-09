@@ -64,6 +64,7 @@ type Recorded = {
 
 const recorded: Recorded[] = [];
 let prVersion = 3;
+let serverVersion: string | undefined = "10.5.0";
 let staleOnce = true;
 
 function user(name: string) {
@@ -116,7 +117,9 @@ function route(
   const key = `${method} ${path}`;
   switch (key) {
     case "GET /rest/api/latest/application-properties":
-      return { status: 200, json: { version: "9.4.0", buildNumber: "9004000", displayName: "Bitbucket" } };
+      return serverVersion === undefined
+        ? { status: 500, json: { errors: [{ message: "down" }] } }
+        : { status: 200, json: { version: serverVersion, buildNumber: "10005000", displayName: "Bitbucket" } };
     case `GET ${PR}`:
       return { status: 200, json: pullRequest() };
     case `PUT ${PR}`:
@@ -265,7 +268,7 @@ async function connect(command: string, extra: Record<string, string> = {}, pin?
   );
   if (command === IN_PROCESS) {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(loadConfig(env).config).connect(serverSide);
+    await (await createMcpServer(loadConfig(env).config)).connect(serverSide);
     await client.connect(clientSide);
     return client;
   }
@@ -698,6 +701,22 @@ describe.each([
       expect(outcome["error"]).toBe(`DELETE ${PR}/review refused: BITBUCKET_READ_ONLY is true`);
       expect(recorded.length).toBe(before);
     } finally {
+      await client.close();
+    }
+  });
+
+  test.each([
+    { label: "10.2.9", version: "10.2.9", listed: false },
+    { label: "10.5.0", version: "10.5.0", listed: true },
+    { label: "an unreadable version", version: undefined, listed: true },
+  ])("upload_attachment is listed: $listed on a server with $label", async ({ version, listed }) => {
+    serverVersion = version;
+    const client = await connect(command);
+    try {
+      const { tools } = await client.listTools();
+      expect(tools.some((tool) => tool.name === "upload_attachment")).toBe(listed);
+    } finally {
+      serverVersion = "10.5.0";
       await client.close();
     }
   });
