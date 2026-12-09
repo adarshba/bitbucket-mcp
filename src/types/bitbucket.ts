@@ -51,6 +51,6 @@ export type Call = {
   method: BitbucketRequest["method"];
   url: URL;
   headers: Record<string, string>;
-  body: string | null;
+  body: string | FormData | null;
   signal: AbortSignal | undefined;
 };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AnchorView, CommentView, DiffRow, PullRequestOutput, RawComment } from "$types";
+import type { AnchorView, CommentView, DiffRow, PullRequestOutput, RawComment, UploadAttachmentOutput } from "$types";
 import { DEFAULT_CODE_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, LIST_PAGE_LIMIT, PAGE_LIMIT } from "$constants";
 
 export const EnvSchema = z.object({
@@ -358,6 +358,20 @@ export const MergePullRequestOutputSchema = PullRequestOutputSchema.extend({
   auto_merge: z.literal("requested").optional(),
 });
 
+export const UploadAttachmentOutputSchema = z.strictObject({
+  id: z.string(),
+  url: z.string(),
+});
+
+const AttachmentSchema = z.object({ id: z.union([z.string(), z.number()]).transform(String), url: z.string() });
+
+export const AttachmentUploadSchema = z
+  .union([z.object({ attachments: z.tuple([AttachmentSchema], AttachmentSchema) }), AttachmentSchema])
+  .transform((body): UploadAttachmentOutput => {
+    const { id, url } = "attachments" in body ? body.attachments[0] : body;
+    return { id, url };
+  });
+
 const ProjectInput = z.string().min(1).describe("Project key, e.g. PROJ (use ~user for a personal project)");
 const RepositoryInput = z.string().min(1).describe("Repository slug");
 const PullRequestIdInput = z.number().int().positive().describe("Pull request ID");
@@ -425,6 +439,12 @@ export const MergePullRequestInputSchema = z.object({
   message: z.string().optional().describe("Merge commit message"),
   strategy: z.string().optional().describe("Merge strategy ID, e.g. no-ff, squash, rebase-no-ff"),
   auto_merge: z.boolean().optional().describe("Merge automatically once checks pass instead of now (DC 8.15+)"),
+});
+
+export const UploadAttachmentInputSchema = z.object({
+  project: ProjectInput,
+  repository: RepositoryInput,
+  path: z.string().min(1).describe("Absolute path of the local file to upload"),
 });
 
 export const AddCommentInputSchema = z.object({

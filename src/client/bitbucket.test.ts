@@ -132,6 +132,21 @@ describe("BitbucketClient.request against a live socket", () => {
     expect(seen).toEqual(["POST /rest/api/latest/x"]);
   });
 
+  test("sends a FormData body as multipart without the JSON content type", async () => {
+    const bitbucket = mockClient();
+    const headers: IncomingMessage["headers"][] = [];
+    replies.push((req, res) => {
+      headers.push(req.headers);
+      req.resume();
+      res.writeHead(201).end();
+    });
+    const body = new FormData();
+    body.set("file", new Blob(["hello"]), "a.txt");
+    await bitbucket.request({ method: "POST", path: "/rest/api/latest/upload", body });
+    expect(headers[0]?.["content-type"]).toMatch(/^multipart\/form-data; boundary=\S+$/u);
+    expect(headers[0]?.["x-atlassian-token"]).toBe("no-check");
+  });
+
   test("reports a stalled body as a timeout", async () => {
     const bitbucket = mockClient(300);
     replies.push((_, res) => {

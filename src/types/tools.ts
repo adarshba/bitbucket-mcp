@@ -15,6 +15,8 @@ import type {
   SearchInputSchema,
   SubmitReviewInputSchema,
   UpdatePullRequestInputSchema,
+  UploadAttachmentInputSchema,
+  UploadAttachmentOutputSchema,
 } from "$schema";
 
 export type GetPullRequestInput = z.infer<typeof GetPullRequestInputSchema>;
@@ -27,6 +29,8 @@ export type CreatePullRequestInput = z.infer<typeof CreatePullRequestInputSchema
 export type UpdatePullRequestInput = z.infer<typeof UpdatePullRequestInputSchema>;
 export type MergePullRequestInput = z.infer<typeof MergePullRequestInputSchema>;
 export type MergePullRequestOutput = z.infer<typeof MergePullRequestOutputSchema>;
+export type UploadAttachmentInput = z.infer<typeof UploadAttachmentInputSchema>;
+export type UploadAttachmentOutput = z.infer<typeof UploadAttachmentOutputSchema>;
 export type AddCommentInput = z.infer<typeof AddCommentInputSchema>;
 export type ManageCommentInput = z.infer<typeof ManageCommentInputSchema>;
 export type SubmitReviewInput = z.infer<typeof SubmitReviewInputSchema>;

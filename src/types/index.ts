@@ -25,6 +25,8 @@ export type {
   UpdatePullRequestInput,
   MergePullRequestInput,
   MergePullRequestOutput,
+  UploadAttachmentInput,
+  UploadAttachmentOutput,
   AddCommentInput,
   ManageCommentInput,
   SubmitReviewInput,

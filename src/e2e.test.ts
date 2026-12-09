@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { once } from "node:events";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -42,6 +45,10 @@ const ToolResultSchema = z.object({
   structuredContent: z.unknown().optional(),
   isError: z.boolean().optional(),
 });
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
 const BodySchema = z.record(z.string(), z.json());
 
 type Recorded = {
@@ -51,6 +58,8 @@ type Recorded = {
   auth?: string | undefined;
   accept?: string | undefined;
   body?: string | undefined;
+  contentType?: string | undefined;
+  raw: Uint8Array<ArrayBuffer>;
 };
 
 const recorded: Recorded[] = [];
@@ -186,6 +195,8 @@ function route(
       return { status: 200, json: page([pullRequest()]) };
     case "POST /rest/api/latest/projects/PROJ/repos/app/pull-requests":
       return { status: 201, json: pullRequest({ draft: true }) };
+    case "POST /rest/api/latest/projects/PROJ/repos/app/attachments":
+      return { status: 201, json: { attachments: [{ id: "abc123", url: "attachment:12/abc123", links: {} }] } };
     case "GET /rest/api/latest/projects/PROJ/repos/app/branches":
       return { status: 200, json: page([{ id: "refs/heads/release/1", displayId: "release/1", latestCommit: "aaa" }]) };
     default:
@@ -194,11 +205,13 @@ function route(
 }
 
 function handle(req: IncomingMessage, res: ServerResponse): void {
-  let body = "";
+  const chunks: Buffer[] = [];
   req.on("data", (chunk: Buffer) => {
-    body += chunk.toString();
+    chunks.push(chunk);
   });
   req.on("end", () => {
+    const raw = Buffer.concat(chunks);
+    const body = raw.toString();
     const url = new URL(req.url ?? "/", "http://mock");
     recorded.push({
       method: req.method ?? "",
@@ -207,6 +220,8 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
       auth: req.headers.authorization,
       accept: req.headers.accept,
       body: body === "" ? undefined : body,
+      contentType: req.headers["content-type"],
+      raw: new Uint8Array(raw),
     });
     const reply = route(req.method ?? "", url.pathname, body, req.headers.accept ?? "");
     res.setHeader("x-arequestid", "req-1");
@@ -304,6 +319,7 @@ describe.each([
       "search",
       "submit_review",
       "update_pull_request",
+      "upload_attachment",
     ]);
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect(byName.get("get_pull_request")?.annotations?.readOnlyHint).toBe(true);
@@ -324,6 +340,7 @@ describe.each([
       "list_pull_requests",
       "merge_pull_request",
       "update_pull_request",
+      "upload_attachment",
     ]);
   });
 
@@ -515,6 +532,36 @@ describe.each([
       participantStatus: "approved",
     });
     expect(await callJson(client, "submit_review", { ...target, action: "discard" })).toEqual({ discarded: true });
+  });
+
+  test("upload_attachment sends the file as multipart and returns the link", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "e2e-attachment-"));
+    try {
+      const path = join(dir, "screenshot.png");
+      writeFileSync(path, PNG);
+      expect(await callJson(client, "upload_attachment", { project: "PROJ", repository: "app", path })).toEqual({
+        id: "abc123",
+        url: "attachment:12/abc123",
+      });
+      const sent = recorded.at(-1);
+      expect(sent).toMatchObject({ method: "POST", path: "/rest/api/latest/projects/PROJ/repos/app/attachments" });
+      const form = await new Response(new Blob([sent?.raw ?? ""]), {
+        headers: { "content-type": sent?.contentType ?? "" },
+      }).formData();
+      const file = form.get("file");
+      expect([...form.keys()]).toEqual(["file"]);
+      expect(file).toBeInstanceOf(File);
+      expect(file instanceof File ? file.name : "").toBe("screenshot.png");
+      expect(file instanceof File ? Buffer.from(await file.arrayBuffer()).equals(PNG) : false).toBe(true);
+      const failure = await call(client, "upload_attachment", {
+        project: "PROJ",
+        repository: "app",
+        path: "a.png",
+      }).catch(String);
+      expect(failure).toContain("path must be absolute");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("search finds the pull request comments endpoint", async () => {

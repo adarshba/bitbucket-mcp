@@ -172,6 +172,13 @@ submit_review
   Publish your pending comments with an optional status (approved,
   needs_work, unapproved) and summary comment, or discard them.
 
+upload_attachment
+  Upload a local file (image, video, any type) to a repository. Returns
+  the attachment link to use in pull request descriptions and comments.
+
+  project, repository  (required)
+  path                 (required) absolute path of the file
+
 search
   Run an async arrow function against a global "spec": the Bitbucket Data
   Center 10.5 OpenAPI spec with $refs resolved and examples removed.
@@ -259,7 +266,7 @@ Project Layout
   src/constants.ts                   every default, limit and fixed string
   src/config/loader.ts               environment variable loading and validation
   src/config/schema.ts               Zod schemas for env, Bitbucket responses and tool inputs
-  src/client/dc.ts                   Data Center HTTP client: auth, egress guard, retries, 409 refetch
+  src/client/bitbucket.ts            Data Center HTTP client: auth, egress guard, retries, 409 refetch
   src/code/sandbox.ts                QuickJS sandbox with memory, time and request limits
   src/code/search.ts                 search handler over the bundled spec
   src/code/execute.ts                execute handler and the bitbucket.request bridge
@@ -273,6 +280,7 @@ Project Layout
   src/tools/add-comment.ts           add_comment handler and multi-line anchor builder
   src/tools/manage-comment.ts        manage_comment handler
   src/tools/submit-review.ts         submit_review handler
+  src/tools/upload-attachment.ts     upload_attachment handler
   src/types/*.ts                     all type declarations; index.ts is the barrel
   scripts/build-spec.ts              regenerates spec/bitbucket-dc.json from Atlassian's spec
   spec/bitbucket-dc.json             pruned Data Center 10.5 OpenAPI spec, bundled into dist

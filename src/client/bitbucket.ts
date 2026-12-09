@@ -144,8 +144,15 @@ export class BitbucketClient {
       Authorization: `Bearer ${this.token}`,
       Accept: accept ?? "application/json",
     };
-    if (body !== undefined) headers["Content-Type"] = "application/json";
-    return this.send({ method, url, headers, body: body === undefined ? null : JSON.stringify(body), signal }, 0);
+    let payload: string | FormData | null = null;
+    if (body instanceof FormData) {
+      headers["X-Atlassian-Token"] = "no-check";
+      payload = body;
+    } else if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      payload = JSON.stringify(body);
+    }
+    return this.send({ method, url, headers, body: payload, signal }, 0);
   }
 
   private async send(call: Call, attempt: number): Promise<unknown> {

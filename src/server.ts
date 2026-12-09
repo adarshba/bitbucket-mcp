@@ -30,6 +30,8 @@ import {
   SearchInputSchema,
   SubmitReviewInputSchema,
   UpdatePullRequestInputSchema,
+  UploadAttachmentInputSchema,
+  UploadAttachmentOutputSchema,
 } from "$schema";
 import { createAddCommentHandler } from "$tools/add-comment.js";
 import { createCreatePullRequestHandler } from "$tools/create-pull-request.js";
@@ -40,6 +42,7 @@ import { createManageCommentHandler } from "$tools/manage-comment.js";
 import { createMergePullRequestHandler } from "$tools/merge-pull-request.js";
 import { createSubmitReviewHandler } from "$tools/submit-review.js";
 import { createUpdatePullRequestHandler } from "$tools/update-pull-request.js";
+import { createUploadAttachmentHandler } from "$tools/upload-attachment.js";
 import type { ResolvedConfig } from "$types";
 
 const READ: ToolAnnotations = { readOnlyHint: true, openWorldHint: true };
@@ -178,6 +181,21 @@ export function createServer(config: ResolvedConfig): McpServer {
         annotations: DESTRUCTIVE,
       },
       async (input) => text(await manageComment(input)),
+    );
+
+    const uploadAttachment = createUploadAttachmentHandler(client);
+    server.registerTool(
+      "upload_attachment",
+      {
+        title: "Upload attachment",
+        description:
+          "Upload a local file (image, video or any other) to a repository. " +
+          "Returns the attachment link to use in pull request descriptions and comments.",
+        inputSchema: UploadAttachmentInputSchema,
+        outputSchema: UploadAttachmentOutputSchema,
+        annotations: WRITE,
+      },
+      async (input) => structured(await uploadAttachment(input)),
     );
 
     const submitReview = createSubmitReviewHandler(client);
